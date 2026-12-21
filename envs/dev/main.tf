@@ -110,3 +110,7 @@ output "db_endpoint" { value = module.rds.endpoint }
 output "db_master_secret_arn" { value = module.rds.master_secret_arn }
 output "velero_bucket" { value = module.dr.velero_bucket }
 output "certificate_arn" { value = var.domain_name == "" ? "" : aws_acm_certificate_validation.wildcard[0].certificate_arn }
+
+# For the Crossplane Composition in food-delivery-gitops (platform/crossplane).
+output "private_subnet_ids" { value = module.cluster.private_subnet_ids }
+output "vpc_cidr" { value = module.cluster.vpc_cidr }

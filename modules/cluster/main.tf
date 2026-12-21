@@ -186,6 +186,45 @@ module "velero_identity" {
   }
 }
 
+# Week 6 (project 3): Crossplane's AWS providers create RDS databases for teams.
+# Each provider gets its own service account (set by a DeploymentRuntimeConfig in
+# food-delivery-gitops/platform/crossplane), so each gets its own association.
+module "crossplane_identity" {
+  source               = "terraform-aws-modules/eks-pod-identity/aws"
+  version              = "~> 1.12"
+  name                 = "${var.name}-crossplane"
+  attach_custom_policy = true
+  policy_statements = [
+    {
+      sid       = "RDS"
+      actions   = ["rds:*"]
+      resources = ["*"]
+    },
+    {
+      sid = "SecurityGroups"
+      actions = [
+        "ec2:CreateSecurityGroup", "ec2:DeleteSecurityGroup", "ec2:Describe*",
+        "ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupIngress",
+        "ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupEgress",
+        "ec2:CreateTags", "ec2:DeleteTags", "ec2:ModifySecurityGroupRules",
+      ]
+      resources = ["*"]
+    },
+  ]
+  associations = {
+    rds = {
+      cluster_name    = module.eks.cluster_name
+      namespace       = "crossplane-system"
+      service_account = "provider-aws-rds"
+    }
+    ec2 = {
+      cluster_name    = module.eks.cluster_name
+      namespace       = "crossplane-system"
+      service_account = "provider-aws-ec2"
+    }
+  }
+}
+
 output "cluster_name" { value = module.eks.cluster_name }
 output "cluster_endpoint" { value = module.eks.cluster_endpoint }
 output "vpc_id" { value = module.vpc.vpc_id }
@@ -193,3 +232,4 @@ output "private_subnet_ids" { value = module.vpc.private_subnets }
 output "node_security_group_id" { value = module.eks.node_security_group_id }
 output "karpenter_queue_name" { value = module.karpenter.queue_name }
 output "karpenter_node_role_name" { value = module.karpenter.node_iam_role_name }
+output "vpc_cidr" { value = module.vpc.vpc_cidr_block }
